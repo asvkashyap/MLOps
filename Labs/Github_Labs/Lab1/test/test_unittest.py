@@ -6,7 +6,7 @@ import unittest
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(project_root)
 
-from src import calculator
+from src import calculator  # noqa: E402 (must come after sys.path.append above)
 
 
 class TestCalculator(unittest.TestCase):
@@ -36,6 +36,19 @@ class TestCalculator(unittest.TestCase):
         self.assertEqual(calculator.fun4(-1, -1, -1), -3)
         self.assertEqual(calculator.fun4(-1, -1, 100), 98)
 
+    # Same gap closed here as in test_pytest.py: these branches raise
+    # ValueError but were never exercised by the original test file.
+    def test_fun1_rejects_non_numeric(self):
+        with self.assertRaises(ValueError):
+            calculator.fun1("2", 3)
+
+    def test_fun2_rejects_non_numeric(self):
+        with self.assertRaises(ValueError):
+            calculator.fun2(2, None)
+
+    def test_fun3_rejects_non_numeric(self):
+        with self.assertRaises(ValueError):
+            calculator.fun3([2], 3)
 
 
 if __name__ == '__main__':

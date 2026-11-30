@@ -2,6 +2,23 @@
 
 This lab focuses on 5 modules, which includes creating a virtual environment, creating a GitHub repository, creating Python files, creating test files using pytest and unittest, and implementing GitHub Actions.
 
+## Extension: a single gated pipeline
+
+The two original workflows (`github_lab1_pytest_action.yml`, `github_lab2_unittest_action.yml`) are kept as-is for comparison. `.github/workflows/lab1_calculator_pipeline.yml` is new and makes four changes:
+
+| Original | This version |
+|---|---|
+| Triggers on every push to `main`, anywhere in the whole course repo | Path-filtered to only run when `Labs/Github_Labs/Lab1/**` changes |
+| One Python version (3.8) | Matrix: 3.10 and 3.12 |
+| No lint step | `ruff check` runs before the tests |
+| No coverage requirement | `pytest-cov`, failing the build if coverage drops under 90% |
+| Pytest and unittest run as two unrelated workflows | One workflow: the unittest job only runs if every pytest/lint matrix leg passed (`needs:`) |
+| `python -m unittest <path>.py`, which depends on every parent folder resolving as an importable package | `python -m unittest discover -s test -p "test_unittest.py"`, with the working directory set explicitly |
+
+It also adds three test cases (in both `test_pytest.py` and `test_unittest.py`) for `fun1`/`fun2`/`fun3`'s `ValueError` branches, which neither original test file exercised. Dependencies for CI are pinned in `requirements-ci.txt` (`pytest`, `pytest-cov`, `ruff`); the original `requirements.txt` is left untouched.
+
+**What a successful run looks like:** two `lint_and_test` jobs (one per Python version) each run ruff, then pytest with coverage, then upload their results as a named artifact; once both succeed, `unittest_suite` runs once and passes. Pushing a change to any other lab's files does not trigger this workflow at all.
+
 
 
 

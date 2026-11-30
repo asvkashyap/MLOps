@@ -1,0 +1,83 @@
+name: Lab1 Calculator CI (extended)
+
+# Only runs when Lab1's own files change, or this workflow file itself does.
+# The two original workflows (github_lab1_pytest_action.yml,
+# github_lab2_unittest_action.yml) trigger on every push to main anywhere
+# in the whole repo, which runs this tiny suite on completely unrelated
+# changes elsewhere in the course repo.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Labs/Github_Labs/Lab1/**"
+      - ".github/workflows/lab1_calculator_pipeline.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "Labs/Github_Labs/Lab1/**"
+      - ".github/workflows/lab1_calculator_pipeline.yml"
+
+defaults:
+  run:
+    working-directory: Labs/Github_Labs/Lab1
+
+jobs:
+  lint_and_test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-ci.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Run tests with coverage
+        run: |
+          pytest test/test_pytest.py \
+            --cov=src --cov-report=xml --cov-fail-under=90 \
+            --junitxml=pytest-report.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # Matrix jobs need distinct artifact names, or the upload step
+          # for the second Python version fails with a name collision.
+          name: test-results-py${{ matrix.python-version }}
+          path: |
+            Labs/Github_Labs/Lab1/pytest-report.xml
+            Labs/Github_Labs/Lab1/coverage.xml
+
+  unittest_suite:
+    # Only runs once BOTH matrix legs of lint_and_test have passed, so a
+    # failing lint or pytest run blocks this job instead of running anyway,
+    # as the two original, independent workflows would.
+    needs: lint_and_test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-ci.txt
+
+      - name: Run unittests
+        # Explicit discovery, scoped to this folder, rather than the
+        # original's `python -m unittest <path>.py`, which only works if
+        # every parent folder back to the repo root resolves as an
+        # (implicit namespace) package.
+        run: python -m unittest discover -s test -p "test_unittest.py"
