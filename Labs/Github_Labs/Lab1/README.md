@@ -14,6 +14,7 @@ The two original workflows (`github_lab1_pytest_action.yml`, `github_lab2_unitte
 | No coverage requirement | `pytest-cov`, failing the build if coverage drops under 90% |
 | Pytest and unittest run as two unrelated workflows | One workflow: the unittest job only runs if every pytest/lint matrix leg passed (`needs:`) |
 | `python -m unittest <path>.py`, which depends on every parent folder resolving as an importable package | `python -m unittest discover -s test -p "test_unittest.py"`, with the working directory set explicitly |
+| Python 3.8, which GitHub's `ubuntu-latest` runner no longer has available (both original workflows now fail at the "Set up Python" step with `The version '3.8' ... was not found for Ubuntu 26.04`) | Python 3.10 and 3.12, both available on current runners |
 
 It also adds three test cases (in both `test_pytest.py` and `test_unittest.py`) for `fun1`/`fun2`/`fun3`'s `ValueError` branches, which neither original test file exercised. Dependencies for CI are pinned in `requirements-ci.txt` (`pytest`, `pytest-cov`, `ruff`); the original `requirements.txt` is left untouched.
 
