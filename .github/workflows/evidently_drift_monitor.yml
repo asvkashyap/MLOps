@@ -1,0 +1,46 @@
+name: Evidently Drift Monitor
+
+# Runs on a schedule, exactly what a one-off notebook cannot do: recurring,
+# automated monitoring rather than something a person has to remember to
+# open and run by hand.
+on:
+  schedule:
+    - cron: "0 7 * * *"   # daily at 07:00 UTC
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "Labs/Data_Labs/Data_Monitoring/Evidently_AI/**"
+      - ".github/workflows/evidently_drift_monitor.yml"
+
+defaults:
+  run:
+    working-directory: Labs/Data_Labs/Data_Monitoring/Evidently_AI
+
+jobs:
+  drift_check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-evidently.txt
+
+      - name: Run drift check
+        # Fails the job (gate) if the share of drifted columns crosses the
+        # threshold; see drift_check.py's --drift-share argument.
+        run: python drift_check.py --drift-share 0.3
+
+      - name: Upload drift report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report
+          path: |
+            Labs/Data_Labs/Data_Monitoring/Evidently_AI/artifacts/drift_report.html
+            Labs/Data_Labs/Data_Monitoring/Evidently_AI/artifacts/drift_summary.json
